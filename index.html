@@ -83,6 +83,24 @@
     .pnl-rate-label{font-size:0.7rem;color:var(--text3);text-align:right;margin-top:2px;}
     .text-red{color:var(--red);} .text-green{color:var(--green);} .text-orange{color:var(--orange);} .text-blue{color:var(--accent);}
     .formula-note{margin-top:10px;padding:12px 14px;background:var(--card);border-radius:12px;font-size:0.7rem;color:var(--text3);line-height:1.9;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+    /* ETF 當沖 */
+    .etf-group{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+    .etf-head{display:flex;justify-content:space-between;align-items:center;padding:9px 14px 0;font-size:0.78rem;font-weight:600;color:var(--text3);}
+    .etf-clear{background:none;border:none;color:var(--accent);font-size:0.78rem;font-family:inherit;cursor:pointer;padding:2px 0;}
+    .etf-pair{display:flex;border-bottom:1px solid var(--border);}
+    .etf-cell{flex:1;padding:8px 12px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+    .etf-cell+.etf-cell{border-left:1px solid var(--border);}
+    .etf-cell label{font-size:0.72rem;color:var(--text3);}
+    .etf-cell .cell-row{display:flex;align-items:center;gap:4px;}
+    .etf-cell .price-input{width:100%;min-width:0;text-align:left;font-size:1.05rem;}
+    .etf-lots{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 10px;}
+    .etf-lots label{font-size:0.88rem;color:var(--text);}
+    .etf-lots .cell-row{display:flex;align-items:center;gap:5px;}
+    .etf-lots .price-input{width:60px;}
+    .etf-skip{font-size:0.72rem;color:var(--orange);margin:6px 4px 0;}
+    .group-sum-row .r-sub{font-size:0.72rem;color:var(--text3);margin-top:2px;}
+    .ghost-btn{width:100%;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text3);font-family:inherit;font-size:0.9rem;cursor:pointer;}
+    .ghost-btn:active{background:var(--bg);}
     @keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
     .result-anim{animation:slideUp 0.28s ease;}
   </style>
@@ -130,9 +148,21 @@
       </button>
     </div>
 
+    <div class="section-title">ETF 當沖</div>
+    <div class="menu-card">
+      <button class="menu-item" onclick="goto('screen-etf')">
+        <div class="menu-icon blue">📊</div>
+        <div class="menu-text">
+          <strong>ETF 當沖損益</strong>
+          <span>最多 5 組買賣價與張數，證交稅 0.1%</span>
+        </div>
+        <span class="menu-chevron">›</span>
+      </button>
+    </div>
+
     <div class="info-note">
       手續費 = 成交金額 × 0.1425% × 28折，買賣各計<br>
-      證交稅 = 賣出金額 × 0.3% ÷ 2（當沖減半）<br>
+      證交稅 = 賣出金額 × 0.3% ÷ 2（當沖減半）；ETF 當沖 = 賣出金額 × 0.1%<br>
       升降單位：&lt;10→0.01 · 10–50→0.05 · 50–100→0.1 · 100–500→0.5 · 500–1000→1 · ≥1000→5
     </div>
   </div>
@@ -243,6 +273,25 @@
   </div>
 </div>
 
+<!-- ETF 當沖損益 -->
+<div id="screen-etf" class="screen">
+  <div class="nav">
+    <button class="back-btn" onclick="goto('screen-home')">
+      <svg viewBox="0 0 9 15" fill="none"><path d="M8 1L1 7.5L8 14" stroke="#007aff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      首頁
+    </button>
+    <div class="nav-title">ETF 當沖損益</div>
+    <div class="nav-spacer"></div>
+  </div>
+  <div class="content">
+    <div class="section-label">輸入買賣價與張數（只填一邊則算兩平價）</div>
+    <div id="etf-groups"></div>
+    <button class="calc-btn" onclick="calcETF()">計算損益</button>
+    <button class="ghost-btn" onclick="clearETF()">清除全部</button>
+    <div id="etf-result"></div>
+  </div>
+</div>
+
 <script>
   function goto(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -250,8 +299,9 @@
     t.classList.add('active');
     if (t.querySelector('.content')) t.querySelector('.content').scrollTop = 0;
     if (id === 'screen-home') {
-      ['sell-be-result','buy-be-result','pnl-result'].forEach(r => { const e=document.getElementById(r); if(e)e.innerHTML=''; });
+      ['sell-be-result','buy-be-result','pnl-result','etf-result'].forEach(r => { const e=document.getElementById(r); if(e)e.innerHTML=''; });
       ['sb-buy','bb-sell','pnl-buy','pnl-sell'].forEach(i => { const e=document.getElementById(i); if(e)e.value=''; });
+      clearETF();
     }
   }
 
@@ -367,6 +417,167 @@
       </div>
     </div>`;
   }
+
+
+  // ── ETF 當沖（證交稅 0.1%；ETF 升降單位：<50→0.01，≥50→0.05）──
+  const ETF_N = 5;
+  function etfTickUp(p)  { return p < 50 ? 0.01 : 0.05; }
+  function etfTickDown(p){ return p <= 50 ? 0.01 : 0.05; }
+
+  function buildETF() {
+    let h = '';
+    for (let i = 1; i <= ETF_N; i++) {
+      h += `<div class="etf-group">
+        <div class="etf-head"><span>第 ${i} 組</span><button class="etf-clear" onclick="clearETFGroup(${i})">清除</button></div>
+        <div class="etf-pair">
+          <div class="etf-cell"><label>買入價</label><div class="cell-row">
+            <input class="price-input" id="etf-b${i}" type="number" inputmode="decimal" placeholder="0.00" min="0" step="any" />
+            <div class="tick-btns"><button class="tick-btn" onclick="etfStep('etf-b${i}',1,'etf-s${i}')">▲</button><button class="tick-btn" onclick="etfStep('etf-b${i}',-1,'etf-s${i}')">▼</button></div>
+          </div></div>
+          <div class="etf-cell"><label>賣出價</label><div class="cell-row">
+            <input class="price-input" id="etf-s${i}" type="number" inputmode="decimal" placeholder="0.00" min="0" step="any" />
+            <div class="tick-btns"><button class="tick-btn" onclick="etfStep('etf-s${i}',1,'etf-b${i}')">▲</button><button class="tick-btn" onclick="etfStep('etf-s${i}',-1,'etf-b${i}')">▼</button></div>
+          </div></div>
+        </div>
+        <div class="etf-lots"><label>張數</label><div class="cell-row">
+          <input class="price-input" id="etf-l${i}" type="number" inputmode="numeric" placeholder="1" min="1" step="1" />
+          <span class="unit">張</span>
+          <div class="tick-btns"><button class="tick-btn" onclick="lotStep('etf-l${i}',1)">▲</button><button class="tick-btn" onclick="lotStep('etf-l${i}',-1)">▼</button></div>
+        </div></div>
+      </div>`;
+    }
+    document.getElementById('etf-groups').innerHTML = h;
+  }
+
+  function etfStep(selfId, dir, refId) {
+    const el=document.getElementById(selfId), ref=document.getElementById(refId);
+    let base=parseFloat(el.value);
+    if(isNaN(base)||el.value==='') base=parseFloat(ref.value);
+    if(isNaN(base)||base<0) base=0;
+    const next = dir>0 ? rn(base+etfTickUp(base)) : Math.max(0, rn(base-etfTickDown(base)));
+    el.value = parseFloat(next.toFixed(2));
+  }
+
+  function lotStep(id, dir) {
+    const el=document.getElementById(id);
+    let v=parseInt(el.value,10);
+    if(isNaN(v)) v=1;
+    el.value=Math.max(1, v+dir);
+  }
+
+  function clearETFGroup(i) {
+    ['b','s','l'].forEach(k => { const e=document.getElementById('etf-'+k+i); if(e) e.value=''; });
+  }
+
+  function clearETF() {
+    for (let i=1;i<=ETF_N;i++) clearETFGroup(i);
+    const r=document.getElementById('etf-result'); if(r) r.innerHTML='';
+  }
+
+  function etfDetail(buy, sell, lots) {
+    const sh = lots*1000, bt=buy*sh, st=sell*sh;
+    const comm = Math.round(bt*0.001425*0.28) + Math.round(st*0.001425*0.28);
+    const tax  = Math.round(st*0.001);
+    const pnl  = st - bt - comm - tax;
+    return { bt, st, comm, tax, pnl, rate: pnl/bt*100 };
+  }
+
+  // ETF 損益兩平：依 ETF 升降單位（<50→0.01，≥50→0.05）取最接近且損益 ≥ 0 的合法價位
+  function etfRound(p) { const t = p < 50 ? 0.01 : 0.05; return rn(Math.round(p/t)*t); }
+
+  function findEtfSell(buy, lots) {
+    const sh=lots*1000, cb=Math.round(buy*sh*0.001425*0.28);
+    let p = etfRound((buy*sh+cb)/(sh*(1-0.001-0.001425*0.28))), g=0;
+    while (etfDetail(buy,p,lots).pnl < 0 && g++ < 2000) p = rn(p + etfTickUp(p));
+    g=0;
+    while (g++ < 2000) { const lo = rn(p - etfTickDown(p)); if (lo>0 && etfDetail(buy,lo,lots).pnl >= 0) p = lo; else break; }
+    return p;
+  }
+
+  function findEtfBuy(sell, lots) {
+    const sh=lots*1000, st=sell*sh;
+    const net = st - Math.round(st*0.001425*0.28) - Math.round(st*0.001);
+    let p = etfRound(net/(sh*(1+0.001425*0.28))), g=0;
+    while (p>0 && etfDetail(p,sell,lots).pnl < 0 && g++ < 2000) p = rn(p - etfTickDown(p));
+    g=0;
+    while (g++ < 2000) { const hi = rn(p + etfTickUp(p)); if (etfDetail(hi,sell,lots).pnl >= 0) p = hi; else break; }
+    return p;
+  }
+
+  function calcETF() {
+    const rows=[], bes=[];
+    for (let i=1;i<=ETF_N;i++) {
+      const bs=document.getElementById('etf-b'+i).value, ss=document.getElementById('etf-s'+i).value, ls=document.getElementById('etf-l'+i).value;
+      const b=parseFloat(bs), s=parseFloat(ss);
+      const hasB=bs!=='' && !isNaN(b), hasS=ss!=='' && !isNaN(s);
+      if (!hasB && !hasS) continue;
+      if ((hasB && b<=0) || (hasS && s<=0)) { alert(`第 ${i} 組請輸入有效的股價`); return; }
+      let lots = ls==='' ? 1 : parseInt(ls,10);
+      if (isNaN(lots) || lots<1) { alert(`第 ${i} 組張數請輸入 1 以上的整數`); return; }
+      if (hasB && hasS) rows.push({ i, b, s, lots, d: etfDetail(b,s,lots) });
+      else if (hasB) { const s2=findEtfSell(b,lots); bes.push({ i, kind:'sell', known:b, be:s2, lots, d: etfDetail(b,s2,lots) }); }
+      else { const b2=findEtfBuy(s,lots); bes.push({ i, kind:'buy', known:s, be:b2, lots, d: etfDetail(b2,s,lots) }); }
+    }
+    if (!rows.length && !bes.length) { alert('請至少輸入一組買入價或賣出價'); return; }
+
+    let html = '<div class="result-anim">';
+
+    if (rows.length) {
+      const T = rows.reduce((a,r)=>({bt:a.bt+r.d.bt, st:a.st+r.d.st, comm:a.comm+r.d.comm, tax:a.tax+r.d.tax, pnl:a.pnl+r.d.pnl, lots:a.lots+r.lots}), {bt:0,st:0,comm:0,tax:0,pnl:0,lots:0});
+      const rate = T.pnl/T.bt*100, sign=T.pnl>=0?'+':'', c=cc(T.pnl);
+      const groupRows = rows.map(r => {
+        const sg=r.d.pnl>=0?'+':'', gc=cc(r.d.pnl);
+        return `<div class="result-row group-sum-row">
+          <div><span class="r-label">第 ${r.i} 組</span><div class="r-sub">${fp(r.b)} → ${fp(r.s)} · ${r.lots} 張</div></div>
+          <div style="text-align:right"><div class="r-val ${gc}">${sg}$${fm(r.d.pnl)}</div><div class="r-sub ${gc}">${sg}${r.d.rate.toFixed(2)}%</div></div>
+        </div>`;
+      }).join('');
+      html += `
+        <div class="section-label">合計損益（${rows.length} 組 · ${T.lots} 張）</div>
+        <div class="pnl-box">
+          <div><div style="font-size:.74rem;color:var(--text3);margin-bottom:4px;">總損益</div><div class="pnl-amount ${c}">${sign}$${fm(T.pnl)}</div></div>
+          <div><div class="pnl-rate ${c}">${sign}${rate.toFixed(2)}%</div><div class="pnl-rate-label">損益率</div></div>
+        </div>
+        <div class="section-label">合計費用明細</div>
+        <div class="result-card">
+          <div class="result-row"><span class="r-label">買入總額</span><span class="r-val">$${fm(T.bt)}</span></div>
+          <div class="result-row"><span class="r-label">賣出總額</span><span class="r-val">$${fm(T.st)}</span></div>
+          <div class="result-row"><span class="r-label">手續費（28折）</span><span class="r-val">$${fm(T.comm)}</span></div>
+          <div class="result-row"><span class="r-label">證交稅（ETF 0.1%）</span><span class="r-val">$${fm(T.tax)}</span></div>
+        </div>
+        <div class="section-label">各組明細</div>
+        <div class="result-card">${groupRows}</div>`;
+    }
+
+    if (bes.length) {
+      const beRows = bes.map(r => {
+        const sg=r.d.pnl>=0?'+':'', gc=cc(r.d.pnl);
+        const isSell = r.kind==='sell';
+        return `<div class="be-box" style="margin-bottom:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--border);">
+            <div>
+              <div class="be-label">第 ${r.i} 組 · ${isSell ? '買入 '+fp(r.known)+' → 賣出兩平價' : '賣出 '+fp(r.known)+' → 買入兩平價'} · ${r.lots} 張</div>
+              <div class="be-price text-blue">$${fp(r.be)}</div>
+            </div>
+            <div class="be-tick">Tick<br>${etfTickUp(r.be)} 元</div>
+          </div>
+          <div class="result-row"><span class="r-label">手續費 / 證交稅</span><span class="r-val">$${fm(r.d.comm)} / $${fm(r.d.tax)}</span></div>
+          <div class="result-row" style="background:#fafafa;"><span class="r-label">損益 / 損益率</span><span class="r-val ${gc}">${sg}$${fm(r.d.pnl)} / ${sg}${r.d.rate.toFixed(2)}%</span></div>`;
+      }).join('');
+      html += `
+        <div class="section-label">損益兩平價（含手續費與證交稅）</div>
+        <div class="result-card">${beRows}</div>`;
+    }
+
+    html += `
+      <div class="formula-note">
+        手續費 = 買、賣金額各 × 0.1425% × 28折，各自四捨五入<br>
+        證交稅 = 賣出金額 × 0.1%（ETF 當沖）<br>
+        ETF 升降單位：&lt;50→0.01；≥50→0.05。只輸入單邊價格的組別會計算損益兩平價，不列入合計
+      </div></div>`;
+    document.getElementById('etf-result').innerHTML = html;
+  }
+
+  buildETF();
 
   document.addEventListener('keydown', e => {
     if(e.key!=='Enter') return;
