@@ -4,8 +4,8 @@
   "description": "台股當沖損益試算，含手續費(28折)與當沖減半交易稅",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#f2f2f7",
+  "background_color": "#060a14",
+  "theme_color": "#060a14",
   "orientation": "portrait",
   "lang": "zh-TW",
   "icons": [
