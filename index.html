@@ -122,7 +122,7 @@
         <div class="menu-icon orange">💰</div>
         <div class="menu-text">
           <strong>股票當沖損益 / 兩平價</strong>
-          <span>最多 3 組買價、3 組賣價，證交稅 0.15%</span>
+          <span>最多 10 組買價、10 組賣價，證交稅 0.15%</span>
         </div>
         <span class="menu-chevron">›</span>
       </button>
@@ -134,7 +134,7 @@
         <div class="menu-icon blue">📊</div>
         <div class="menu-text">
           <strong>ETF 當沖損益 / 兩平價</strong>
-          <span>最多 5 組買價、5 組賣價，證交稅 0.1%</span>
+          <span>最多 10 組買價、10 組賣價，證交稅 0.1%</span>
         </div>
         <span class="menu-chevron">›</span>
       </button>
@@ -394,6 +394,8 @@
         損益率 = 損益 ÷ 買入總額；兩平價已對齊升降單位，確保損益 ≥ 0
       </div></div>`;
     $(key+'-result').innerHTML = html;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setTimeout(() => $(key+'-result').scrollIntoView({behavior:'smooth', block:'start'}), 60);
   }
 
   buildTrade('stock');
