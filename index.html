@@ -62,7 +62,7 @@
     .price-input::placeholder{color:#c7c7cc;}
     .unit{font-size:0.8rem;color:var(--text3);}
     .tick-btns{display:flex;flex-direction:column;gap:2px;margin-left:3px;}
-    .tick-btn{width:26px;height:18px;border:1px solid var(--border);border-radius:5px;background:#f8f8f8;color:var(--text2);font-size:0.54rem;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+    .tick-btn{width:32px;height:36px;border:1px solid var(--border);border-radius:8px;background:#f8f8f8;color:var(--text);font-size:1.15rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;}
     .tick-btn:active{background:var(--border);}
     /* Button */
     .calc-btn{width:100%;margin-top:18px;padding:16px;border:none;border-radius:14px;font-family:inherit;font-size:1rem;font-weight:700;color:#fff;background:var(--accent);cursor:pointer;min-height:52px;}
@@ -88,9 +88,10 @@
     .trade-row:last-child{border-bottom:none;}
     .trade-label{font-size:0.82rem;color:var(--text3);width:44px;flex-shrink:0;}
     .trade-price{flex:1;display:flex;align-items:center;gap:4px;min-width:0;}
-    .trade-price .price-input{width:100%;min-width:0;text-align:left;}
+    .trade-price .price-input{width:100%;min-width:0;text-align:center;}
     .trade-lots{display:flex;align-items:center;gap:3px;flex-shrink:0;}
     .trade-lots .price-input{width:34px;text-align:center;}
+    .trade-lots .tick-btn{width:28px;}
     .col-head{display:flex;gap:8px;padding:8px 12px 0;font-size:0.68rem;color:var(--text3);}
     .col-head span:first-child{width:44px;flex-shrink:0;}
     .col-head span:nth-child(2){flex:1;}
@@ -202,7 +203,7 @@
     etf:   { n:5, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
   };
   const $ = id => document.getElementById(id);
-  function comm(a){ return Math.round(a*FEE); }
+  function comm(a){ return Math.max(20, Math.round(a*FEE)); }
   function taxOf(m,a){ return Math.round(a*m.tax); }
   function mround(m,p){ const t=m.up(p); return rn(Math.round(p/t)*t); }
 
@@ -214,19 +215,17 @@
   function rowHTML(key, side, i) {
     return `<div class="trade-row">
       <span class="trade-label">${side==='b'?'買入':'賣出'} ${i}</span>
-      <div class="trade-price"><span class="price-prefix">$</span>
-        <input class="price-input" id="${key}-${side}${i}" type="number" inputmode="decimal" placeholder="0.00" min="0" step="any" />
-        <div class="tick-btns">
-          <button class="tick-btn" onclick="tradeStep('${key}','${side}',${i},1)">▲</button>
-          <button class="tick-btn" onclick="tradeStep('${key}','${side}',${i},-1)">▼</button>
-        </div></div>
+      <div class="trade-price">
+        <button class="tick-btn" onclick="tradeStep('${key}','${side}',${i},-1)">−</button>
+        <input class="price-input" id="${key}-${side}${i}" type="number" inputmode="decimal" placeholder="價格" min="0" step="any" />
+        <button class="tick-btn" onclick="tradeStep('${key}','${side}',${i},1)">+</button>
+      </div>
       <div class="trade-lots">
+        <button class="tick-btn" onclick="lotStep('${key}-${side}l${i}',-1)">−</button>
         <input class="price-input" id="${key}-${side}l${i}" type="number" inputmode="numeric" placeholder="1" min="1" step="1" />
+        <button class="tick-btn" onclick="lotStep('${key}-${side}l${i}',1)">+</button>
         <span class="unit">張</span>
-        <div class="tick-btns">
-          <button class="tick-btn" onclick="lotStep('${key}-${side}l${i}',1)">▲</button>
-          <button class="tick-btn" onclick="lotStep('${key}-${side}l${i}',-1)">▼</button>
-        </div></div>
+      </div>
     </div>`;
   }
 
@@ -317,7 +316,7 @@
   function costRows(m, bt, st, commission, tax) {
     return `<div class="result-row"><span class="r-label">買入總額</span><span class="r-val">$${fm(bt)}</span></div>
       <div class="result-row"><span class="r-label">賣出總額</span><span class="r-val">$${fm(st)}</span></div>
-      <div class="result-row"><span class="r-label">手續費（28折）</span><span class="r-val">$${fm(commission)}</span></div>
+      <div class="result-row"><span class="r-label">手續費（28折，單筆低消20）</span><span class="r-val">$${fm(commission)}</span></div>
       <div class="result-row"><span class="r-label">${m.taxLabel}</span><span class="r-val">$${fm(tax)}</span></div>`;
   }
 
