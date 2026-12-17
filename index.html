@@ -327,11 +327,27 @@
     syncRows(key);
   }
 
-  function lotStep(id, dir) {
+  function lotStep(id, dir, repeating) {
     const el=$(id); let v=parseInt(el.value,10);
     if (isNaN(v)) v=1;
+    const mt = id.match(/^(\w+)-([bs])l(\d+)$/), k = mt && mt[1];
+    // 張數為 1 時再按 −：有價格的那組 → 刪除該組（至少保留 2 組，否則只清除價格）
+    if (dir<0 && v<=1 && mt && !repeating) {
+      const side=mt[2], i=+mt[3], m=MODES[k];
+      if ($(`${k}-${side}${i}`).value !== '') {
+        let vis=0; for (let j=1;j<=m.n;j++) if (!$(`${k}-row-${side}${j}`).hidden) vis++;
+        if (vis>2) {
+          for (let j=i;j<m.n;j++) {
+            $(`${k}-${side}${j}`).value = $(`${k}-${side}${j+1}`).value;
+            $(`${k}-${side}l${j}`).value = $(`${k}-${side}l${j+1}`).value;
+          }
+          $(`${k}-${side}${m.n}`).value=''; $(`${k}-${side}l${m.n}`).value='';
+        } else { $(`${k}-${side}${i}`).value=''; el.value=''; }
+        syncRows(k); return;
+      }
+    }
     el.value = Math.max(1, v+dir);
-    const k=id.split('-')[0]; if (MODES[k]) syncRows(k);
+    if (k && MODES[k]) syncRows(k);
   }
 
   function clearTrade(key) {
@@ -474,12 +490,12 @@
   // 按住 − / + 連續調整；選取欄位時全選
   (function(){
     let timer=null, rep=null;
-    const run=b=>window[b.dataset.fn](...JSON.parse(b.dataset.args));
+    const run=(b,r)=>window[b.dataset.fn](...JSON.parse(b.dataset.args),r);
     const stop=()=>{clearTimeout(timer);clearInterval(rep);timer=rep=null;};
     document.addEventListener('pointerdown',e=>{
       const b=e.target.closest&&e.target.closest('.tick-btn'); if(!b) return;
       e.preventDefault(); run(b); if (document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-      stop(); timer=setTimeout(()=>{rep=setInterval(()=>run(b),90);},420);
+      stop(); timer=setTimeout(()=>{rep=setInterval(()=>run(b,true),90);},420);
     });
     ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,stop));
     document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.tick-btn'))e.preventDefault();});
