@@ -112,6 +112,10 @@
     .col-head span:nth-child(2){flex:1;text-align:center;}
     .col-head span:nth-child(3){width:98px;text-align:center;}
     [id$='-result']{scroll-margin-top:70px;}
+    .mismatch{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:.8rem;line-height:1.7;color:#ffd9a0;background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.45);box-shadow:0 0 22px rgba(255,179,71,.18);animation:slideUp .25s ease;}
+    .mismatch[hidden]{display:none;} .mismatch b{color:var(--orange);font-family:var(--mono);}
+    .mismatch.strong{margin-top:0;animation:shake .45s;} .mm-title{font-weight:800;font-size:.95rem;margin-bottom:6px;color:var(--orange);}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
     .warn-note{font-size:0.72rem;color:var(--orange);margin:10px 4px 0;line-height:1.7;}
     @keyframes slideUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
     .result-anim{animation:slideUp 0.3s ease;}
@@ -270,7 +274,7 @@
       return `<div class="section-label" style="--c:var(--${cls==='buy'?'buy':'sell'})"><span class="dot"></span>${title}<span class="sum" id="${key}-sum-${side}"></span></div>
         <div class="input-card ${cls}"><div class="col-head"><span></span><span>價格</span><span>張數</span></div>${rows}</div>`;
     };
-    $(key+'-form').innerHTML = block('b','買入 BUY') + block('s','賣出 SELL');
+    $(key+'-form').innerHTML = block('b','買入 BUY') + block('s','賣出 SELL') + `<div class="mismatch" id="${key}-mm" hidden></div>`;
     $(key+'-form').oninput = () => syncRows(key);
     syncRows(key);
   }
@@ -278,6 +282,7 @@
   // 預設各顯示 2 組；最後一組有輸入價格時自動多開一組（上限 n）
   function syncRows(key) {
     const m = MODES[key];
+    const tot = {b:0, s:0};
     ['b','s'].forEach(side => {
       let last = 0;
       for (let i=1;i<=m.n;i++) if ($(`${key}-${side}${i}`).value !== '') last = i;
@@ -291,7 +296,14 @@
       }
       const sum=$(`${key}-sum-${side}`);
       if (sum) sum.innerHTML = L ? `<b>${L}</b> 張 · 均價 <b>${fp(rn(A/L))}</b>` : '';
+      tot[side] = L;
     });
+    const mm = $(key+'-mm');
+    if (mm) {
+      const bad = tot.b>0 && tot.s>0 && tot.b!==tot.s;
+      mm.hidden = !bad;
+      if (bad) mm.innerHTML = `⚠️ 買入合計 <b>${tot.b}</b> 張、賣出合計 <b>${tot.s}</b> 張，張數不一致。請調整為相同張數後再計算。`;
+    }
   }
 
   // 空白欄位按 ▲▼ 時的起算價：同側已輸入的價格優先，其次對側
@@ -393,6 +405,16 @@
     if (!buys.length && !sells.length) { alert('請至少輸入一個買入價或賣出價'); return; }
     const B = buys.length ? sideStats(m,buys,false) : null;
     const S = sells.length ? sideStats(m,sells,true) : null;
+    if (B && S && B.L !== S.L) {
+      $(key+'-result').innerHTML = `<div class="result-anim"><div class="mismatch strong">
+        <div class="mm-title">⚠️ 買賣張數不一致，無法計算</div>
+        買入合計 <b>${B.L}</b> 張、賣出合計 <b>${S.L}</b> 張，差 <b>${Math.abs(B.L-S.L)}</b> 張。<br>
+        請把兩邊張數調成相同；若只想求兩平價，可清空另一邊的價格。</div></div>`;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (navigator.vibrate) navigator.vibrate([60,40,60]);
+      setTimeout(() => $(key+'-result').scrollIntoView({behavior:'smooth', block:'start'}), 60);
+      return;
+    }
     let html;
 
     if (B && S) {
