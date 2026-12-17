@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <title>當沖計算機</title>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -84,10 +84,10 @@
     .text-red{color:var(--red);} .text-green{color:var(--green);} .text-orange{color:var(--orange);} .text-blue{color:var(--accent);}
     .formula-note{margin-top:10px;padding:12px 14px;background:var(--card);border-radius:12px;font-size:0.7rem;color:var(--text3);line-height:1.9;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
     /* 買賣輸入列 */
-    .trade-row{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);}
+    .trade-row{display:flex;align-items:center;gap:18px;padding:9px 12px;border-bottom:1px solid var(--border);}
     .trade-row:last-child{border-bottom:none;}
     .trade-label{font-size:0.82rem;color:var(--text3);width:44px;flex-shrink:0;}
-    .trade-price{flex:1;display:flex;align-items:center;gap:4px;min-width:0;}
+    .trade-price{flex:1;display:flex;align-items:center;gap:6px;min-width:0;}
     .trade-price .price-input{width:100%;min-width:0;text-align:center;}
     .trade-lots{display:flex;align-items:center;gap:3px;flex-shrink:0;}
     .trade-lots .price-input{width:34px;text-align:center;}
@@ -101,6 +101,8 @@
     .warn-note{font-size:0.72rem;color:var(--orange);margin:8px 4px 0;line-height:1.7;}
     @keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
     .result-anim{animation:slideUp 0.28s ease;}
+      html,body,button,input{touch-action:manipulation;}
+    .trade-row[hidden]{display:none;}
   </style>
 </head>
 <body>
@@ -199,8 +201,8 @@
 
   const FEE = 0.001425 * 0.28;
   const MODES = {
-    stock: { n:3, tax:0.0015, up:getTickUp, down:getTickDown, taxLabel:'證交稅（當沖減半）' },
-    etf:   { n:5, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
+    stock: { n:10, tax:0.0015, up:getTickUp, down:getTickDown, taxLabel:'證交稅（當沖減半）' },
+    etf:   { n:10, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
   };
   const $ = id => document.getElementById(id);
   function comm(a,l){ return Math.max(20*l, Math.round(a*FEE)); }  // 低消：每張 20 元
@@ -213,7 +215,7 @@
 
   // ── 表單 ──
   function rowHTML(key, side, i) {
-    return `<div class="trade-row">
+    return `<div class="trade-row" id="${key}-row-${side}${i}"${i>2?' hidden':''}>
       <span class="trade-label">${side==='b'?'買入':'賣出'} ${i}</span>
       <div class="trade-price">
         <button class="tick-btn" onclick="tradeStep('${key}','${side}',${i},-1)">−</button>
@@ -237,6 +239,19 @@
         <div class="input-card"><div class="col-head"><span></span><span>價格</span><span>張數</span></div>${rows}</div>`;
     };
     $(key+'-form').innerHTML = block('b','買入（最多 '+m.n+' 組）') + block('s','賣出（最多 '+m.n+' 組）');
+    $(key+'-form').oninput = () => syncRows(key);
+    syncRows(key);
+  }
+
+  // 預設各顯示 2 組；最後一組有輸入價格時自動多開一組（上限 n）
+  function syncRows(key) {
+    const m = MODES[key];
+    ['b','s'].forEach(side => {
+      let last = 0;
+      for (let i=1;i<=m.n;i++) if ($(`${key}-${side}${i}`).value !== '') last = i;
+      const vis = Math.min(m.n, Math.max(2, last+1));
+      for (let i=1;i<=m.n;i++) $(`${key}-row-${side}${i}`).hidden = i>vis;
+    });
   }
 
   // 空白欄位按 ▲▼ 時的起算價：同側已輸入的價格優先，其次對側
@@ -257,6 +272,7 @@
     if (isNaN(base) || base<0) base = 0;
     const next = dir>0 ? rn(base+m.up(base)) : Math.max(0, rn(base-m.down(base)));
     el.value = parseFloat(next.toFixed(2));
+    syncRows(key);
   }
 
   function lotStep(id, dir) {
@@ -269,6 +285,7 @@
     const m = MODES[key];
     for (let i=1;i<=m.n;i++) ['b','bl','s','sl'].forEach(k => { const e=$(`${key}-${k}${i}`); if(e) e.value=''; });
     const r=$(key+'-result'); if(r) r.innerHTML='';
+    syncRows(key);
   }
 
   // ── 計算 ──
