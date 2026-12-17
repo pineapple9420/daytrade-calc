@@ -203,7 +203,7 @@
     etf:   { n:5, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
   };
   const $ = id => document.getElementById(id);
-  function comm(a){ return Math.max(20, Math.round(a*FEE)); }
+  function comm(a,l){ return Math.max(20*l, Math.round(a*FEE)); }  // 低消：每張 20 元
   function taxOf(m,a){ return Math.round(a*m.tax); }
   function mround(m,p){ const t=m.up(p); return rn(Math.round(p/t)*t); }
 
@@ -289,14 +289,14 @@
 
   function sideStats(m, rows, isSell) {
     let L=0,A=0,C=0,T=0;
-    rows.forEach(r => { const a=r.p*r.l*1000; L+=r.l; A+=a; C+=comm(a); if(isSell) T+=taxOf(m,a); });
+    rows.forEach(r => { const a=r.p*r.l*1000; L+=r.l; A+=a; C+=comm(a,r.l); if(isSell) T+=taxOf(m,a); });
     return { L, A, C, T, avg: A/(L*1000) };
   }
 
   // 已知全部買進 → 單一賣價的損益兩平價
   function findBESell(m, B) {
     const sh=B.L*1000;
-    const f = p => { const a=p*sh; return a - B.A - B.C - comm(a) - taxOf(m,a); };
+    const f = p => { const a=p*sh; return a - B.A - B.C - comm(a,B.L) - taxOf(m,a); };
     let p = mround(m, (B.A+B.C)/(sh*(1-FEE-m.tax))), g=0;
     while (f(p)<0 && g++<5000) p = rn(p+m.up(p));
     g=0; while (g++<5000) { const lo=rn(p-m.down(p)); if (lo>0 && f(lo)>=0) p=lo; else break; }
@@ -306,7 +306,7 @@
   // 已知全部賣出 → 單一買價的損益兩平價
   function findBEBuy(m, S) {
     const sh=S.L*1000, flow=S.A-S.C-S.T;
-    const f = p => { const a=p*sh; return flow - a - comm(a); };
+    const f = p => { const a=p*sh; return flow - a - comm(a,S.L); };
     let p = mround(m, flow/(sh*(1+FEE))), g=0;
     while (p>0 && f(p)<0 && g++<5000) p = rn(p-m.down(p));
     g=0; while (g++<5000) { const hi=rn(p+m.up(p)); if (f(hi)>=0) p=hi; else break; }
@@ -316,7 +316,7 @@
   function costRows(m, bt, st, commission, tax) {
     return `<div class="result-row"><span class="r-label">買入總額</span><span class="r-val">$${fm(bt)}</span></div>
       <div class="result-row"><span class="r-label">賣出總額</span><span class="r-val">$${fm(st)}</span></div>
-      <div class="result-row"><span class="r-label">手續費（28折，單筆低消20）</span><span class="r-val">$${fm(commission)}</span></div>
+      <div class="result-row"><span class="r-label">手續費（28折，每張低消20）</span><span class="r-val">$${fm(commission)}</span></div>
       <div class="result-row"><span class="r-label">${m.taxLabel}</span><span class="r-val">$${fm(tax)}</span></div>`;
   }
 
@@ -334,7 +334,7 @@
       if (B.L === S.L) { bt=B.A; st=S.A; commission=B.C+S.C; tax=S.T; }
       else {
         const q=Math.min(B.L,S.L)*1000;
-        bt=B.avg*q; st=S.avg*q; commission=comm(bt)+comm(st); tax=taxOf(m,st);
+        bt=B.avg*q; st=S.avg*q; commission=comm(bt,q/1000)+comm(st,q/1000); tax=taxOf(m,st);
         note=`<div class="warn-note">買入 ${B.L} 張、賣出 ${S.L} 張不相等：以較少的 ${Math.min(B.L,S.L)} 張、各自的平均價計算損益，未對沖的 ${Math.abs(B.L-S.L)} 張不列入。</div>`;
       }
       const pnl=st-bt-commission-tax, rate=pnl/bt*100, sign=pnl>=0?'+':'', c=cc(pnl);
@@ -355,7 +355,7 @@
       const X = isSell ? B : S, sh = X.L*1000;
       const be = isSell ? findBESell(m,B) : findBEBuy(m,S);
       const bt = isSell ? B.A : be*sh, st = isSell ? be*sh : S.A;
-      const commission = isSell ? B.C+comm(st) : comm(bt)+S.C;
+      const commission = isSell ? B.C+comm(st,X.L) : comm(bt,X.L)+S.C;
       const tax = isSell ? taxOf(m,st) : S.T;
       const pnl=st-bt-commission-tax, rate=pnl/bt*100, sign=pnl>=0?'+':'', c=cc(pnl);
       html = `<div class="result-anim">
