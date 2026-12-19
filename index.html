@@ -533,10 +533,10 @@
     return {g,w,h,dark};
   }
   function inkBox(b, thr=70){
-    // 以邊界平均作為背景，找出與背景差異大的像素範圍
-    const {g,w,h}=b; let bg=0,c=0;
-    for (let x=0;x<w;x++){ bg+=g[x]+g[(h-1)*w+x]; c+=2; } for (let y=0;y<h;y++){ bg+=g[y*w]+g[y*w+w-1]; c+=2; }
-    bg/=c; let x0=w,x1=-1,y0=h,y1=-1; const cols=new Uint16Array(w);
+    // 以出現次數最多的灰階值作為背景（文字佔比少，不受邊緣分隔線 / 相鄰列底色影響）
+    const {g,w,h}=b; const hist=new Uint32Array(256); for (let i=0;i<w*h;i++) hist[g[i]]++;
+    let bg=0, mx=-1; for (let v=0;v<256;v++) if (hist[v]>mx){ mx=hist[v]; bg=v; }
+    let x0=w,x1=-1,y0=h,y1=-1; const cols=new Uint16Array(w);
     for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (Math.abs(g[y*w+x]-bg)>thr){ cols[x]++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
     return x1<0?null:{x0,x1,y0,y1,cols,bg};
   }
@@ -582,8 +582,22 @@
       // 商品代號
       let code=''; { const b=col(0.22,0.57), ib=inkBox(b); if (ib){ const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,2); const t=await ocrText(worker,cvs,'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ()',6);
           const m=t.text.replace(/\s/g,'').match(/\(([0-9]{4,6}[A-Z]?)\)/)||t.text.replace(/\s/g,'').match(/([0-9]{4,6}[A-Z]?)\)?$/); code=m?m[1]:''; } }
-      // 成交單價
-      let price=NaN, pconf=0; { const b=col(0.70,0.915), ib=inkBox(b); if (ib){ const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,3); const t=await ocrText(worker,cvs,'0123456789.',7); pconf=t.conf; const m=t.text.match(/\d+(\.\d+)?/); price=m?parseFloat(m[0]):NaN; } }
+      // 成交單價：已知字元數 = 空白欄位切出的區段數（含小數點），字數不符就換倍率 / 模式重試
+      let price=NaN, pconf=0; { const b=col(0.70,0.915), ib=inkBox(b); if (ib){
+          const runs=[]; let st=-1;
+          for (let x=ib.x0;x<=ib.x1;x++){ if (ib.cols[x]>0){ if(st<0) st=x; } else if (st>=0){ runs.push([st,x-1]); st=-1; } }
+          if (st>=0) runs.push([st,ib.x1]);
+          let best=null;
+          outerP: for (const sc of [3,4,2,5]) for (const psm of [7,8]){
+            const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,sc); const t=await ocrText(worker,cvs,'0123456789.',psm);
+            const txt=t.text.replace(/\s/g,''); if (!/^\d+(\.\d+)?$/.test(txt)) continue;
+            const gridOk=onGrid(parseFloat(txt),kindOf(code));
+            if (!best || (gridOk && !best.grid)) best={txt,conf:t.conf,grid:gridOk};
+            if (gridOk && txt.length===runs.length){ best={txt,conf:t.conf,grid:true}; break outerP; }
+            else if (best.txt!==txt && best.grid===gridOk && t.conf>best.conf+15) best={txt,conf:Math.min(t.conf,60),grid:gridOk};
+          }
+          if (best){ price=parseFloat(best.txt); pconf=(best.txt.length===runs.length&&best.grid)?best.conf:Math.min(best.conf,55); }
+        } }
       // 成交數量：以字元間的空白欄位切出「張」字，再逐個數字單獨辨識（避免「3張」被讀成「33」）
       let lots=NaN, lconf=100; { const b=col(0.48,0.705), ib=inkBox(b); if (ib){ const h=ib.y1-ib.y0+1, target=ib.x1-Math.round(h*0.95);
           let cut=target, best=1e9;
@@ -616,6 +630,8 @@
       renderImport();
     } catch(e){ sheet(`<h3>辨識失敗</h3><div class="sub">${String(e.message||e)}<br>第一次使用需要連網載入辨識引擎；若已安裝到主畫面，請先連網開啟一次。</div><div class="btns"><button onclick="closeImport()">關閉</button></div>`); }
   }
+  // 價格是否落在該類商品的升降單位上（例如 7.174 不可能成立）
+  function onGrid(p,k){ return [KINDS[k].up(p),KINDS[k].down(p)].some(t=>Math.abs(p/t-Math.round(p/t))<1e-6); }
   function toggleKind(c){ impKinds[c]=impKinds[c]==='etf'?'stock':'etf'; renderImport(); }
   function renderImport(){
     const codes=[...new Set(impRows.map(r=>r.code||'?'))];
