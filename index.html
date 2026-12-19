@@ -131,6 +131,16 @@
     .flash-ring{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;background:radial-gradient(circle at 50% 92%,rgba(120,190,255,.38),transparent 55%);}
     .flash-ring.on{animation:ring .55s ease-out;}
     @keyframes ring{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+    .seg{display:flex;gap:8px;margin-bottom:14px;padding:4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--border);}
+    .seg button{flex:1;padding:9px 6px;border:none;border-radius:12px;background:none;color:var(--text3);font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;min-height:46px;}
+    .seg button small{display:block;font-size:.66rem;font-weight:400;margin-top:1px;opacity:.8;}
+    .seg button.on{color:#04101c;background:linear-gradient(120deg,#38e1ff,#9b8cff);box-shadow:0 0 18px rgba(56,225,255,.35);}
+    .grp-head{display:flex;align-items:center;gap:8px;margin:20px 4px 4px;font-family:var(--mono);font-size:1rem;font-weight:700;}
+    .grp-head:first-child{margin-top:0;} .kind{font-family:-apple-system,'PingFang TC',sans-serif;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:8px;border:1px solid rgba(56,225,255,.5);color:var(--cyan);background:rgba(56,225,255,.1);}
+    .kind.stock{border-color:rgba(255,179,71,.5);color:var(--orange);background:rgba(255,179,71,.1);}
+    .grp-sep{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:22px 0 0;}
+    .imp-grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-family:var(--mono);font-weight:700;}
+    .imp-grp button.kind{cursor:pointer;font-family:inherit;}
     /* 截圖匯入 */
     .import-btn{width:100%;margin-bottom:14px;padding:12px;border-radius:14px;border:1px dashed rgba(56,225,255,.5);background:rgba(56,225,255,.07);color:var(--cyan);font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;min-height:48px;}
     .import-btn:active{background:rgba(56,225,255,.16);}
@@ -148,7 +158,7 @@
     .imp-row input.n.l{width:56px;} .imp-row.low input.n{border-color:var(--orange);box-shadow:0 0 10px rgba(255,179,71,.3);}
     .imp-row .u{font-size:.75rem;color:var(--text3);}
     .sheet select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:1rem;padding:11px;margin-bottom:6px;font-family:inherit;}
-    .sheet .btns{display:flex;gap:10px;margin-top:14px;} .sheet .btns button{flex:1;min-height:50px;border-radius:14px;border:1px solid var(--border);font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;background:rgba(255,255,255,.05);color:var(--text2);}
+    .sheet .btns{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));padding:12px 0 calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(10,16,32,0),#0a1020 35%);} .sheet .btns button{flex:1;min-height:50px;border-radius:14px;border:1px solid var(--border);font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;background:rgba(255,255,255,.05);color:var(--text2);}
     .sheet .btns .go{border:none;background:linear-gradient(120deg,#38e1ff,#9b8cff);color:#04101c;}
     .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:rgba(20,30,54,.95);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:14px;font-size:.85rem;box-shadow:0 8px 30px rgba(0,0,0,.5);}
     html,body,button,input{touch-action:manipulation;}
@@ -166,25 +176,13 @@
       <p>TWSE · 手續費28折 · 多組買賣合併計算</p>
     </div>
 
-    <div class="section-title">股票當沖</div>
+    <div class="section-title">當沖損益</div>
     <div class="menu-card">
-      <button class="menu-item" onclick="goto('screen-stock')">
-        <div class="menu-icon orange">💰</div>
-        <div class="menu-text">
-          <strong>股票當沖損益 / 兩平價</strong>
-          <span>最多 10 組買價、10 組賣價，證交稅 0.15%</span>
-        </div>
-        <span class="menu-chevron">›</span>
-      </button>
-    </div>
-
-    <div class="section-title">ETF 當沖</div>
-    <div class="menu-card">
-      <button class="menu-item" onclick="goto('screen-etf')">
+      <button class="menu-item" onclick="goto('screen-trade')">
         <div class="menu-icon blue">📊</div>
         <div class="menu-text">
-          <strong>ETF 當沖損益 / 兩平價</strong>
-          <span>最多 10 組買價、10 組賣價，證交稅 0.1%</span>
+          <strong>當沖損益 / 兩平價</strong>
+          <span>股票與 ETF 通用 · 最多 20 組買價、20 組賣價</span>
         </div>
         <span class="menu-chevron">›</span>
       </button>
@@ -199,48 +197,30 @@
   </div>
 </div>
 
-<!-- 股票當沖 -->
-<div id="screen-stock" class="screen">
+<!-- 當沖計算（股票 / ETF 通用） -->
+<div id="screen-trade" class="screen">
   <div class="nav">
     <button class="back-btn" onclick="goto('screen-home')">
       <svg viewBox="0 0 9 15" fill="none"><path d="M8 1L1 7.5L8 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       首頁
     </button>
-    <div class="nav-title">股票當沖</div>
+    <div class="nav-title">當沖計算</div>
     <div class="nav-spacer"></div>
   </div>
   <div class="content">
-    <button class="import-btn" onclick="openImport('stock')">📷 從截圖匯入成交紀錄</button>
-    <div id="stock-form"></div>
-    <div id="stock-result"></div>
+    <button class="import-btn" onclick="openImport()">📷 從截圖匯入成交紀錄（自動分辨股票 / ETF）</button>
+    <div class="seg" id="kind-seg">
+      <button id="seg-stock" class="on" onclick="setKind('stock')">一般股票<small>證交稅 0.15%</small></button>
+      <button id="seg-etf" onclick="setKind('etf')">ETF<small>證交稅 0.1%</small></button>
+    </div>
+    <div id="tr-form"></div>
+    <div id="tr-result"></div>
   </div>
   <div class="action-bar">
-    <button class="ghost-btn" onclick="clearTrade('stock')">清除</button>
-    <button class="calc-btn" onclick="calcTrade('stock')">計 算</button>
+    <button class="ghost-btn" onclick="clearTrade('tr')">清除</button>
+    <button class="calc-btn" onclick="calcTrade('tr')">計 算</button>
   </div>
 </div>
-
-<!-- ETF 當沖 -->
-<div id="screen-etf" class="screen">
-  <div class="nav">
-    <button class="back-btn" onclick="goto('screen-home')">
-      <svg viewBox="0 0 9 15" fill="none"><path d="M8 1L1 7.5L8 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      首頁
-    </button>
-    <div class="nav-title">ETF 當沖</div>
-    <div class="nav-spacer"></div>
-  </div>
-  <div class="content">
-    <button class="import-btn" onclick="openImport('etf')">📷 從截圖匯入成交紀錄</button>
-    <div id="etf-form"></div>
-    <div id="etf-result"></div>
-  </div>
-  <div class="action-bar">
-    <button class="ghost-btn" onclick="clearTrade('etf')">清除</button>
-    <button class="calc-btn" onclick="calcTrade('etf')">計 算</button>
-  </div>
-</div>
-
 
 <input type="file" id="imp-file" accept="image/*" hidden />
 <div class="sheet-mask" id="imp-mask" hidden><div class="sheet" id="imp-sheet"></div></div>
@@ -251,7 +231,7 @@
     const t = document.getElementById(id);
     t.classList.add('active');
     if (t.querySelector('.content')) t.querySelector('.content').scrollTop = 0;
-    if (id === 'screen-home') { clearTrade('stock'); clearTrade('etf'); }
+    if (id === 'screen-home') { clearTrade('tr'); }
   }
 
   // ── 升降單位 ──
@@ -260,10 +240,16 @@
   function rn(n,d=2){ return Math.round(n*Math.pow(10,d))/Math.pow(10,d); }
 
   const FEE = 0.001425 * 0.28;
-  const MODES = {
-    stock: { n:10, tax:0.0015, up:getTickUp, down:getTickDown, taxLabel:'證交稅（當沖減半）' },
-    etf:   { n:10, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
+  const KINDS = {
+    stock: { tax:0.0015, up:getTickUp, down:getTickDown, taxLabel:'證交稅（當沖減半 0.15%）', name:'一般股票' },
+    etf:   { tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）', name:'ETF' }
   };
+  let curKind = 'stock';
+  const kindOf = code => /^00/.test(code||'') ? 'etf' : 'stock';   // 代號 00 開頭 = ETF
+  // 表單使用的模式：隨「一般股票 / ETF」切換
+  const MODES = { tr: { n:20,
+    get tax(){return KINDS[curKind].tax;}, get up(){return KINDS[curKind].up;}, get down(){return KINDS[curKind].down;}, get taxLabel(){return KINDS[curKind].taxLabel;} } };
+  function setKind(k){ curKind=k; $('seg-stock').classList.toggle('on',k==='stock'); $('seg-etf').classList.toggle('on',k==='etf'); const r=$('tr-result'); if(r) r.innerHTML=''; }
   const $ = id => document.getElementById(id);
   function comm(a,l){ return Math.round(a*FEE); }
   function taxOf(m,a){ return Math.round(a*m.tax); }
@@ -433,31 +419,24 @@
   }
 
   function fireFx(key) {
-    const btn = document.querySelector('#screen-'+key+' .calc-btn');
+    const btn = document.querySelector('.screen.active .calc-btn');
     if (btn) { btn.classList.remove('fire'); void btn.offsetWidth; btn.classList.add('fire'); setTimeout(()=>btn.classList.remove('fire'),700); }
     let f = document.getElementById('flash-ring');
     if (!f) { f = document.createElement('div'); f.id='flash-ring'; f.className='flash-ring'; document.body.appendChild(f); }
     f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   }
 
-  function calcTrade(key) {
-    const m = MODES[key];
-    const buys = collect(key,'b'); if (!buys) return;
-    const sells = collect(key,'s'); if (!sells) return;
-    if (!buys.length && !sells.length) { alert('請至少輸入一個買入價或賣出價'); return; }
+  // 依傳入的 m（含證交稅與升降單位）計算單一商品的結果
+  function buildResult(m, buys, sells, title) {
     const B = buys.length ? sideStats(m,buys,false) : null;
     const S = sells.length ? sideStats(m,sells,true) : null;
     if (B && S && B.L !== S.L) {
-      $(key+'-result').innerHTML = `<div class="result-anim"><div class="mismatch strong">
+      return { blocked:true, pnl:null, html:`<div class="result-anim">${title}<div class="mismatch strong">
         <div class="mm-title">⚠️ 買賣張數不一致，無法計算</div>
         買入合計 <b>${B.L}</b> 張、賣出合計 <b>${S.L}</b> 張，差 <b>${Math.abs(B.L-S.L)}</b> 張。<br>
-        請把兩邊張數調成相同；若只想求兩平價，可清空另一邊的價格。</div></div>`;
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      if (navigator.vibrate) navigator.vibrate([60,40,60]);
-      setTimeout(() => $(key+'-result').scrollIntoView({behavior:'smooth', block:'start'}), 60);
-      return;
+        請把兩邊張數調成相同；若只想求兩平價，可清空另一邊的價格。</div></div>` };
     }
-    let html;
+    let html, pnlOut=null;
 
     if (B && S) {
       let bt, st, commission, tax, note='';
@@ -467,8 +446,8 @@
         bt=B.avg*q; st=S.avg*q; commission=comm(bt,q/1000)+comm(st,q/1000); tax=taxOf(m,st);
         note=`<div class="warn-note">買入 ${B.L} 張、賣出 ${S.L} 張不相等：以較少的 ${Math.min(B.L,S.L)} 張、各自的平均價計算損益，未對沖的 ${Math.abs(B.L-S.L)} 張不列入。</div>`;
       }
-      const pnl=st-bt-commission-tax, rate=pnl/bt*100, sign=pnl>=0?'+':'', c=cc(pnl);
-      html = `<div class="result-anim">
+      const pnl=st-bt-commission-tax, rate=pnl/bt*100, sign=pnl>=0?'+':'', c=cc(pnl); pnlOut=pnl;
+      html = `<div class="result-anim">${title}
         <div class="section-label">損益結果</div>
         <div class="pnl-box g-${c}">
           <div><div style="font-size:.74rem;color:var(--text3);margin-bottom:4px;">總損益</div><div class="pnl-amount ${c}">${sign}$${fm(pnl)}</div></div>
@@ -488,7 +467,7 @@
       const commission = isSell ? B.C+comm(st,X.L) : comm(bt,X.L)+S.C;
       const tax = isSell ? taxOf(m,st) : S.T;
       const pnl=st-bt-commission-tax, rate=pnl/bt*100, sign=pnl>=0?'+':'', c=cc(pnl);
-      html = `<div class="result-anim">
+      html = `<div class="result-anim">${title}
         <div class="section-label">${isSell?'賣出兩平價':'買入兩平價'}</div>
         <div class="be-box ${isSell?'g-text-green':'g-text-red'}">
           <div><div class="be-label">${isSell?'至少需賣到':'最高買入上限'}（${X.L} 張 · ${isSell?'買入':'賣出'}均價 ${fp(rn(X.avg))}）</div><div class="be-price ${isSell?'text-green':'text-red'}">$${fp(be)}</div></div>
@@ -506,16 +485,28 @@
         ${m.taxLabel} = 賣出金額 × ${rn(m.tax*100,3)}%<br>
         損益率 = 損益 ÷ 買入總額；兩平價已對齊升降單位，確保損益 ≥ 0
       </div></div>`;
+    return { blocked:false, pnl:pnlOut, html };
+  }
+
+  function showResult(html, key) {
     $(key+'-result').innerHTML = html;
     fireFx(key);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     setTimeout(() => $(key+'-result').scrollIntoView({behavior:'smooth', block:'start'}), 60);
   }
 
-
+  function calcTrade(key) {
+    const m = MODES[key];
+    const buys = collect(key,'b'); if (!buys) return;
+    const sells = collect(key,'s'); if (!sells) return;
+    if (!buys.length && !sells.length) { alert('請至少輸入一個買入價或賣出價'); return; }
+    const r = buildResult(m, buys, sells, '');
+    if (r.blocked && navigator.vibrate) navigator.vibrate([60,40,60]);
+    showResult(r.html, key);
+  }
 
   // ══════ 截圖匯入（離線 OCR：Tesseract.js，僅辨識數字，買賣以顏色判斷）══════
-  let ocrWorker=null, ocrLoading=null, impKey=null, impRows=[];
+  let ocrWorker=null, ocrLoading=null, impRows=[];
   const toast = t => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); };
   function loadScript(src){ return new Promise((res,rej)=>{ const e=document.createElement('script'); e.src=src; e.onload=res; e.onerror=()=>rej(new Error('載入失敗 '+src)); document.head.appendChild(e); }); }
   async function getOcr(setStatus){
@@ -610,7 +601,8 @@
     }
     return out;
   }
-  function openImport(key){ impKey=key; const f=$('imp-file'); f.value=''; f.onchange=()=>{ if (f.files[0]) runImport(f.files[0]); }; f.click(); }
+  let impKinds={};
+  function openImport(){ const f=$('imp-file'); f.value=''; f.onchange=()=>{ if (f.files[0]) runImport(f.files[0]); }; f.click(); }
   function sheet(html){ $('imp-sheet').innerHTML=html; $('imp-mask').hidden=false; }
   function closeImport(){ $('imp-mask').hidden=true; }
   async function runImport(file){
@@ -620,30 +612,38 @@
       impRows = await parseShot(file, setStatus);
       const okN=impRows.filter(r=>r.price>0&&r.lots>0&&r.code).length;
       if (!impRows.length || okN < impRows.length/2) { sheet(`<h3>找不到成交紀錄</h3><div class="sub">此截圖的格式目前不支援。請使用有「類別／商品／成交數量／成交單價」欄位的成交明細畫面，並確認「現買、現賣」文字完整在畫面內。</div><div class="btns"><button onclick="closeImport()">關閉</button></div>`); return; }
+      impKinds={}; impRows.forEach(r=>{ const c=r.code||'?'; if(!impKinds[c]) impKinds[c]=kindOf(r.code); });
       renderImport();
     } catch(e){ sheet(`<h3>辨識失敗</h3><div class="sub">${String(e.message||e)}<br>第一次使用需要連網載入辨識引擎；若已安裝到主畫面，請先連網開啟一次。</div><div class="btns"><button onclick="closeImport()">關閉</button></div>`); }
   }
-  function renderImport(sel){
+  function toggleKind(c){ impKinds[c]=impKinds[c]==='etf'?'stock':'etf'; renderImport(); }
+  function renderImport(){
     const codes=[...new Set(impRows.map(r=>r.code||'?'))];
-    if (!sel) { const c={}; impRows.forEach(r=>{c[r.code||'?']=(c[r.code||'?']||0)+1;}); sel=codes.sort((a,b)=>c[b]-c[a])[0]; }
-    const opts=codes.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c==='?'?'（未辨識代號）':c}（${impRows.filter(r=>(r.code||'?')===c).length} 筆）</option>`).join('');
-    const rows=impRows.map((r,i)=>(r.code||'?')!==sel?'':`<div class="imp-row${r.low?' low':''}"><input type="checkbox" ${r.on?'checked':''} onchange="impRows[${i}].on=this.checked">
+    const body=codes.map(c=>{
+      const k=impKinds[c], rows=impRows.map((r,i)=>(r.code||'?')!==c?'':`<div class="imp-row${r.low?' low':''}"><input type="checkbox" ${r.on?'checked':''} onchange="impRows[${i}].on=this.checked">
         <span class="tag ${r.side}">${r.side==='b'?'買入':'賣出'}</span>
         <input class="n" type="number" inputmode="decimal" value="${isNaN(r.price)?'':r.price}" onchange="impRows[${i}].price=parseFloat(this.value)">
         <input class="n l" type="number" inputmode="numeric" value="${isNaN(r.lots)?'':r.lots}" onchange="impRows[${i}].lots=parseInt(this.value,10)"><span class="u">張</span></div>`).join('');
-    sheet(`<h3>確認辨識結果</h3><div class="sub">買賣方向依顏色判斷（紅＝買、綠＝賣）。橘框為信心較低，請對照截圖確認；可直接修改數字。同價位會自動合併。</div>
-      <select onchange="renderImport(this.value)">${opts}</select>${rows}
-      <div class="btns"><button onclick="closeImport()">取消</button><button class="go" onclick="applyImport('${sel}')">帶入欄位</button></div>`);
+      return `<div class="imp-grp">${c==='?'?'（未辨識代號）':c}<button class="kind ${k}" onclick="toggleKind('${c}')">${KINDS[k].name} ⇄</button></div>${rows}`;
+    }).join('');
+    sheet(`<h3>確認辨識結果</h3><div class="sub">買賣方向依顏色判斷（紅＝買、綠＝賣）。代號 00 開頭自動視為 ETF，點標籤可切換股票 / ETF。橘框為信心較低，請對照截圖確認；可直接修改數字。每檔商品分開計算。</div>
+      ${body}<div class="btns"><button onclick="closeImport()">取消</button><button class="go" onclick="calcImport()">計 算</button></div>`);
   }
-  function applyImport(code){
-    const key=impKey, m=MODES[key], agg={b:new Map(),s:new Map()};
-    impRows.forEach(r=>{ if ((r.code||'?')!==code||!r.on||!(r.price>0)||!(r.lots>0)) return; agg[r.side].set(r.price,(agg[r.side].get(r.price)||0)+r.lots); });
-    const nb=agg.b.size, ns=agg.s.size;
-    if (!nb && !ns) { toast('沒有勾選可用的資料'); return; }
-    if (nb>m.n || ns>m.n) { toast(`同一邊最多 ${m.n} 組價位，請減少勾選`); return; }
-    clearTrade(key);
-    ['b','s'].forEach(side=>{ let i=1; [...agg[side].entries()].sort((a,b)=>a[0]-b[0]).forEach(([p,l])=>{ $(`${key}-${side}${i}`).value=p; $(`${key}-${side}l${i}`).value=l; i++; }); });
-    syncRows(key); closeImport(); toast(`已帶入 買 ${nb} 組、賣 ${ns} 組`);
+  // 每一檔商品各自用股票 / ETF 的規則分開計算
+  function calcImport(){
+    const groups=new Map();
+    impRows.forEach(r=>{ if(!r.on||!(r.price>0)||!(r.lots>0)) return; const c=r.code||'?'; if(!groups.has(c)) groups.set(c,{b:[],s:[]}); groups.get(c)[r.side].push({p:r.price,l:r.lots}); });
+    if (!groups.size) { toast('沒有勾選可用的資料'); return; }
+    let html='', total=0, closed=0;
+    [...groups.entries()].forEach(([c,g],idx)=>{
+      const k=impKinds[c]||kindOf(c), m=Object.assign({n:20},KINDS[k]);
+      const title=`<div class="grp-head">${c==='?'?'（未辨識代號）':c}<span class="kind ${k}">${KINDS[k].name}</span></div>`;
+      const r=buildResult(m,g.b,g.s,title);
+      if (r.pnl!=null){ total+=r.pnl; closed++; }
+      html += (idx?'<div class="grp-sep"></div>':'')+r.html;
+    });
+    if (closed>=2){ const c=cc(total), sign=total>=0?'+':''; html=`<div class="result-anim"><div class="section-label">全部合計（${closed} 檔已對沖）</div><div class="pnl-box g-${c}"><div><div style="font-size:.74rem;color:var(--text3);margin-bottom:4px;">總損益</div><div class="pnl-amount ${c}">${sign}$${fm(total)}</div></div></div></div>`+html; }
+    closeImport(); showResult(html,'tr');
   }
 
   // 按住 − / + 連續調整；選取欄位時全選
@@ -661,8 +661,7 @@
     document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('price-input')) setTimeout(()=>{try{e.target.select();}catch(_){}},0);});
   })();
 
-  buildTrade('stock');
-  buildTrade('etf');
+  buildTrade('tr');
 
   document.addEventListener('keydown', e => {
     if (e.key!=='Enter') return;
