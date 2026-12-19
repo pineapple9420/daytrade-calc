@@ -542,7 +542,9 @@
   }
   // 將指定範圍輸出為「白底黑字、放大」的畫布
   function renderOcrCanvas(b, x0,x1,y0,y1, scale=3){
-    const bw=x1-x0+1, bh=y1-y0+1, pad=14, cv=document.createElement('canvas');
+    const bw=x1-x0+1, bh=y1-y0+1, pad=14;
+    if (scale<0) scale=(-scale)/bh;   // 負值 = 指定「文字高度」(px)，自動換算倍率，讓字體落在辨識最佳大小
+    const cv=document.createElement('canvas');
     cv.width=bw*scale+pad*2; cv.height=bh*scale+pad*2; const c=cv.getContext('2d');
     const im=c.createImageData(bw,bh);
     for (let y=0;y<bh;y++) for (let x=0;x<bw;x++){ let v=b.g[(y+y0)*b.w+x+x0]; if(b.dark) v=255-v; const o=(y*bw+x)*4; im.data[o]=im.data[o+1]=im.data[o+2]=v; im.data[o+3]=255; }
@@ -588,7 +590,7 @@
           for (let x=ib.x0;x<=ib.x1;x++){ if (ib.cols[x]>0){ if(st<0) st=x; } else if (st>=0){ runs.push([st,x-1]); st=-1; } }
           if (st>=0) runs.push([st,ib.x1]);
           let best=null;
-          outerP: for (const sc of [3,4,2,5]) for (const psm of [7,8]){
+          outerP: for (const sc of [-60,-40,-80,-32]) for (const psm of [7,8]){
             const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,sc); const t=await ocrText(worker,cvs,'0123456789.',psm);
             const txt=t.text.replace(/\s/g,''); if (!/^\d+(\.\d+)?$/.test(txt)) continue;
             const gridOk=onGrid(parseFloat(txt),kindOf(code));
@@ -607,7 +609,7 @@
           if (st>=0) runs.push([st,cut]);
           const rs=runs.filter(r=>r[1]-r[0]>=2); let digits='';
           // 已知字元數 = 空白欄位切出的區段數；用不同放大倍率 / 辨識模式輪流嘗試，直到字數吻合
-          if (rs.length){ outer: for (const sc of [3,4,2,5]) for (const psm of [7,8,10]){
+          if (rs.length){ outer: for (const sc of [-60,-40,-80,-32]) for (const psm of [7,8,10]){
               const cvs=renderOcrCanvas(b,rs[0][0],rs[rs.length-1][1],ib.y0,ib.y1,sc); const t=await ocrText(worker,cvs,'0123456789',psm);
               const d=(t.text.match(/\d/g)||[]).join(''); if (d.length===rs.length){ digits=d; lconf=t.conf; break outer; } } }
           lots = digits? parseInt(digits,10) : NaN; } }
