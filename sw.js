@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daytrade-calc-v24';
+const CACHE_NAME = 'daytrade-calc-v25';
 const ASSETS = [
   './',
   './index.html',

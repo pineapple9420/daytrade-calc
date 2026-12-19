@@ -167,43 +167,10 @@
 </head>
 <body>
 
-<!-- 首頁 -->
-<div id="screen-home" class="screen active">
-  <div class="content">
-    <div class="home-hero">
-      <div class="icon">📈</div>
-      <h1>當沖計算機</h1>
-      <p>TWSE · 手續費28折 · 多組買賣合併計算</p>
-    </div>
-
-    <div class="section-title">當沖損益</div>
-    <div class="menu-card">
-      <button class="menu-item" onclick="goto('screen-trade')">
-        <div class="menu-icon blue">📊</div>
-        <div class="menu-text">
-          <strong>當沖損益 / 兩平價</strong>
-          <span>股票與 ETF 通用 · 最多 20 組買價、20 組賣價</span>
-        </div>
-        <span class="menu-chevron">›</span>
-      </button>
-    </div>
-
-    <div class="info-note">
-      手續費 = 成交金額 × 0.1425% × 28折，買賣各計<br>
-      證交稅：股票當沖 = 賣出金額 × 0.3% ÷ 2；ETF 當沖 = 賣出金額 × 0.1%<br>
-      股票升降單位：&lt;10→0.01 · 10–50→0.05 · 50–100→0.1 · 100–500→0.5 · 500–1000→1 · ≥1000→5<br>
-      ETF 升降單位：&lt;50→0.01 · ≥50→0.05
-    </div>
-  </div>
-</div>
-
 <!-- 當沖計算（股票 / ETF 通用） -->
-<div id="screen-trade" class="screen">
+<div id="screen-trade" class="screen active">
   <div class="nav">
-    <button class="back-btn" onclick="goto('screen-home')">
-      <svg viewBox="0 0 9 15" fill="none"><path d="M8 1L1 7.5L8 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      首頁
-    </button>
+    <div class="nav-spacer"></div>
     <div class="nav-title">當沖計算</div>
     <div class="nav-spacer"></div>
   </div>
@@ -215,6 +182,12 @@
     </div>
     <div id="tr-form"></div>
     <div id="tr-result"></div>
+    <div class="info-note" style="margin-top:22px">
+      手續費 = 成交金額 × 0.1425% × 28折，買賣各計<br>
+      證交稅：股票當沖 = 賣出金額 × 0.3% ÷ 2；ETF 當沖 = 賣出金額 × 0.1%<br>
+      股票升降單位：&lt;10→0.01 · 10–50→0.05 · 50–100→0.1 · 100–500→0.5 · 500–1000→1 · ≥1000→5<br>
+      ETF 升降單位：&lt;50→0.01 · ≥50→0.05
+    </div>
   </div>
   <div class="action-bar">
     <button class="ghost-btn" onclick="clearTrade('tr')">清除</button>
@@ -231,7 +204,6 @@
     const t = document.getElementById(id);
     t.classList.add('active');
     if (t.querySelector('.content')) t.querySelector('.content').scrollTop = 0;
-    if (id === 'screen-home') { clearTrade('tr'); }
   }
 
   // ── 升降單位 ──
