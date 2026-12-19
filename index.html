@@ -131,6 +131,26 @@
     .flash-ring{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;background:radial-gradient(circle at 50% 92%,rgba(120,190,255,.38),transparent 55%);}
     .flash-ring.on{animation:ring .55s ease-out;}
     @keyframes ring{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+    /* 截圖匯入 */
+    .import-btn{width:100%;margin-bottom:14px;padding:12px;border-radius:14px;border:1px dashed rgba(56,225,255,.5);background:rgba(56,225,255,.07);color:var(--cyan);font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;min-height:48px;}
+    .import-btn:active{background:rgba(56,225,255,.16);}
+    .sheet-mask{position:fixed;inset:0;z-index:50;background:rgba(2,5,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;}
+    .sheet-mask[hidden]{display:none;}
+    .sheet{width:100%;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#121b33,#0a1020);border:1px solid var(--border);border-bottom:none;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 50px rgba(56,225,255,.12);}
+    .sheet h3{font-size:1.05rem;margin-bottom:4px;} .sheet .sub{font-size:.75rem;color:var(--text3);margin-bottom:12px;line-height:1.6;}
+    .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 6px;} .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .2s;}
+    .imp-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);}
+    .imp-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--cyan);flex-shrink:0;}
+    .tag{font-size:.75rem;font-weight:800;padding:3px 8px;border-radius:8px;flex-shrink:0;}
+    .tag.b{color:var(--buy);background:rgba(255,77,106,.15);border:1px solid rgba(255,77,106,.45);} .tag.s{color:var(--sell);background:rgba(34,230,160,.13);border:1px solid rgba(34,230,160,.4);}
+    .imp-row .code{font-family:var(--mono);font-size:.72rem;color:var(--text3);width:52px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;}
+    .imp-row input.n{width:100px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:1rem;padding:8px;text-align:center;}
+    .imp-row input.n.l{width:56px;} .imp-row.low input.n{border-color:var(--orange);box-shadow:0 0 10px rgba(255,179,71,.3);}
+    .imp-row .u{font-size:.75rem;color:var(--text3);}
+    .sheet select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:1rem;padding:11px;margin-bottom:6px;font-family:inherit;}
+    .sheet .btns{display:flex;gap:10px;margin-top:14px;} .sheet .btns button{flex:1;min-height:50px;border-radius:14px;border:1px solid var(--border);font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;background:rgba(255,255,255,.05);color:var(--text2);}
+    .sheet .btns .go{border:none;background:linear-gradient(120deg,#38e1ff,#9b8cff);color:#04101c;}
+    .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:rgba(20,30,54,.95);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:14px;font-size:.85rem;box-shadow:0 8px 30px rgba(0,0,0,.5);}
     html,body,button,input{touch-action:manipulation;}
     .trade-row[hidden]{display:none;}
   </style>
@@ -190,6 +210,7 @@
     <div class="nav-spacer"></div>
   </div>
   <div class="content">
+    <button class="import-btn" onclick="openImport('stock')">📷 從截圖匯入成交紀錄</button>
     <div id="stock-form"></div>
     <div id="stock-result"></div>
   </div>
@@ -210,6 +231,7 @@
     <div class="nav-spacer"></div>
   </div>
   <div class="content">
+    <button class="import-btn" onclick="openImport('etf')">📷 從截圖匯入成交紀錄</button>
     <div id="etf-form"></div>
     <div id="etf-result"></div>
   </div>
@@ -218,6 +240,10 @@
     <button class="calc-btn" onclick="calcTrade('etf')">計 算</button>
   </div>
 </div>
+
+
+<input type="file" id="imp-file" accept="image/*" hidden />
+<div class="sheet-mask" id="imp-mask" hidden><div class="sheet" id="imp-sheet"></div></div>
 
 <script>
   function goto(id) {
@@ -239,7 +265,7 @@
     etf:   { n:10, tax:0.001,  up:p=>p<50?0.01:0.05, down:p=>p<=50?0.01:0.05, taxLabel:'證交稅（ETF 0.1%）' }
   };
   const $ = id => document.getElementById(id);
-  function comm(a,l){ return Math.max(20*l, Math.round(a*FEE)); }  // 低消：每張 20 元
+  function comm(a,l){ return Math.round(a*FEE); }
   function taxOf(m,a){ return Math.round(a*m.tax); }
   function mround(m,p){ const t=m.up(p); return rn(Math.round(p/t)*t); }
 
@@ -402,7 +428,7 @@
   function costRows(m, bt, st, commission, tax) {
     return `<div class="result-row"><span class="r-label">買入總額</span><span class="r-val">$${fm(bt)}</span></div>
       <div class="result-row"><span class="r-label">賣出總額</span><span class="r-val">$${fm(st)}</span></div>
-      <div class="result-row"><span class="r-label">手續費（28折，每張低消20）</span><span class="r-val">$${fm(commission)}</span></div>
+      <div class="result-row"><span class="r-label">手續費（28折）</span><span class="r-val">$${fm(commission)}</span></div>
       <div class="result-row"><span class="r-label">${m.taxLabel}</span><span class="r-val">$${fm(tax)}</span></div>`;
   }
 
@@ -486,6 +512,129 @@
     setTimeout(() => $(key+'-result').scrollIntoView({behavior:'smooth', block:'start'}), 60);
   }
 
+
+
+  // ══════ 截圖匯入（離線 OCR：Tesseract.js，僅辨識數字，買賣以顏色判斷）══════
+  let ocrWorker=null, ocrLoading=null, impKey=null, impRows=[];
+  const toast = t => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); };
+  function loadScript(src){ return new Promise((res,rej)=>{ const e=document.createElement('script'); e.src=src; e.onload=res; e.onerror=()=>rej(new Error('載入失敗 '+src)); document.head.appendChild(e); }); }
+  async function getOcr(setStatus){
+    if (ocrWorker) return ocrWorker;
+    if (!ocrLoading) ocrLoading = (async()=>{
+      setStatus('載入辨識引擎…（第一次較久，之後可離線使用）',5);
+      if (!window.Tesseract) await loadScript('ocr/tesseract.min.js');
+      const abs = p => new URL(p, location.href).href;
+      ocrWorker = await Tesseract.createWorker('eng', 1, {
+        workerPath: abs('ocr/worker.min.js'), corePath: abs('ocr/'), langPath: abs('ocr/'), gzip: true,
+        logger: m => { if (m.status && /load|init/.test(m.status) && m.progress!=null) setStatus('載入辨識引擎…', 5+Math.round(m.progress*25)); }
+      });
+      return ocrWorker;
+    })();
+    try { return await ocrLoading; } catch(e){ ocrLoading=null; throw e; }
+  }
+  const PAD_BG = 255;
+  // 取得區塊灰階、判斷底色、回傳墨水範圍
+  function grayBlock(ctx, x, y, w, h){
+    x=Math.max(0,Math.round(x)); y=Math.max(0,Math.round(y)); w=Math.round(w); h=Math.round(h);
+    const d=ctx.getImageData(x,y,w,h).data, g=new Uint8Array(w*h); let sum=0;
+    for (let i=0;i<w*h;i++){ const v=(d[i*4]*0.3+d[i*4+1]*0.59+d[i*4+2]*0.11)|0; g[i]=v; sum+=v; }
+    const mean=sum/(w*h), dark = mean<128;
+    return {g,w,h,dark};
+  }
+  function inkBox(b, thr=70){
+    // 以邊界平均作為背景，找出與背景差異大的像素範圍
+    const {g,w,h}=b; let bg=0,c=0;
+    for (let x=0;x<w;x++){ bg+=g[x]+g[(h-1)*w+x]; c+=2; } for (let y=0;y<h;y++){ bg+=g[y*w]+g[y*w+w-1]; c+=2; }
+    bg/=c; let x0=w,x1=-1,y0=h,y1=-1; const cols=new Uint16Array(w);
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (Math.abs(g[y*w+x]-bg)>thr){ cols[x]++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    return x1<0?null:{x0,x1,y0,y1,cols,bg};
+  }
+  // 將指定範圍輸出為「白底黑字、放大」的畫布
+  function renderOcrCanvas(b, x0,x1,y0,y1, scale=3){
+    const bw=x1-x0+1, bh=y1-y0+1, pad=14, cv=document.createElement('canvas');
+    cv.width=bw*scale+pad*2; cv.height=bh*scale+pad*2; const c=cv.getContext('2d');
+    const im=c.createImageData(bw,bh);
+    for (let y=0;y<bh;y++) for (let x=0;x<bw;x++){ let v=b.g[(y+y0)*b.w+x+x0]; if(b.dark) v=255-v; const o=(y*bw+x)*4; im.data[o]=im.data[o+1]=im.data[o+2]=v; im.data[o+3]=255; }
+    const tmp=document.createElement('canvas'); tmp.width=bw; tmp.height=bh; tmp.getContext('2d').putImageData(im,0,0);
+    c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height); c.imageSmoothingEnabled=true; c.drawImage(tmp,pad,pad,bw*scale,bh*scale);
+    return cv;
+  }
+  async function ocrText(worker, cv, wl, psm){
+    await worker.setParameters({ tessedit_char_whitelist: wl, tessedit_pageseg_mode: String(psm) });
+    const r=await worker.recognize(cv); return { text:(r.data.text||'').trim(), conf:r.data.confidence||0 };
+  }
+  // 在「類別」欄找紅色（買）/綠色（賣）文字，每一群 = 一筆成交
+  function findRows(ctx, W, H){
+    const x1=Math.round(W*0.26), d=ctx.getImageData(0,0,x1,H).data, mark=new Int8Array(H), cnt=new Int32Array(H);
+    for (let y=0;y<H;y++){ let r=0,g=0;
+      for (let x=0;x<x1;x++){ const o=(y*x1+x)*4, R=d[o],G=d[o+1],B=d[o+2];
+        if (R>170&&G<110&&B<110) r++; else if (G>150&&R<140&&B<150&&G-R>40) g++; }
+      cnt[y]=r+g; mark[y]= r>g?1:(g>0?2:0); }
+    const clusters=[]; let cur=null;
+    for (let y=0;y<H;y++){
+      if (cnt[y]>=2){ if(cur&&y-cur.y1<=16){cur.y1=y;cur.n[mark[y]]+=cnt[y];} else {cur={y0:y,y1:y,n:[0,0,0]};cur.n[mark[y]]+=cnt[y];clusters.push(cur);} }
+    }
+    return clusters.filter(c=>c.y1-c.y0>=14).map(c=>({cy:(c.y0+c.y1)/2, side:c.n[1]>=c.n[2]?'b':'s'}));
+  }
+  async function parseShot(file, setStatus){
+    const bmp=await createImageBitmap(file); let sc=Math.min(1, 1400/bmp.width);
+    const W=Math.round(bmp.width*sc), H=Math.round(bmp.height*sc), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.drawImage(bmp,0,0,W,H);
+    const rows=findRows(ctx,W,H); if (!rows.length) return [];
+    const worker=await getOcr(setStatus);
+    const pitch = rows.length>1 ? rows.slice(1).map((r,i)=>r.cy-rows[i].cy).sort((a,b)=>a-b)[Math.floor((rows.length-1)/2)] : 168*W/1206;
+    const out=[];
+    for (let i=0;i<rows.length;i++){
+      const r=rows[i], top=Math.max(0, i? (rows[i-1].cy+r.cy)/2 : r.cy-pitch/2), bot=Math.min(H, i<rows.length-1? (r.cy+rows[i+1].cy)/2 : r.cy+pitch/2), bh=bot-top;
+      setStatus(`辨識第 ${i+1} / ${rows.length} 筆…`, 30+Math.round(70*i/rows.length));
+      const col=(a,b)=>grayBlock(ctx, W*a, top+2, W*(b-a), bh-4);
+      // 商品代號
+      let code=''; { const b=col(0.22,0.57), ib=inkBox(b); if (ib){ const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,2); const t=await ocrText(worker,cvs,'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ()',6);
+          const m=t.text.replace(/\s/g,'').match(/\(([0-9]{4,6}[A-Z]?)\)/)||t.text.replace(/\s/g,'').match(/([0-9]{4,6}[A-Z]?)\)?$/); code=m?m[1]:''; } }
+      // 成交單價
+      let price=NaN, pconf=0; { const b=col(0.70,0.915), ib=inkBox(b); if (ib){ const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,3); const t=await ocrText(worker,cvs,'0123456789.',7); pconf=t.conf; const m=t.text.match(/\d+(\.\d+)?/); price=m?parseFloat(m[0]):NaN; } }
+      // 成交數量：切掉最右邊的「張」字，只辨識數字
+      let lots=NaN, lconf=0; { const b=col(0.48,0.705), ib=inkBox(b); if (ib){ const h=ib.y1-ib.y0+1, cut=ib.x1-Math.round(h*0.85);
+          if (cut>ib.x0){ const cvs=renderOcrCanvas(b,ib.x0,cut,ib.y0,ib.y1,3); const t=await ocrText(worker,cvs,'0123456789',7); lconf=t.conf; const m=t.text.match(/\d+/); lots=m?parseInt(m[0],10):NaN; } } }
+      out.push({pconf,lconf,side:r.side, code, price, lots, low: !(price>0) || !(lots>0) || pconf<80 || !code, on: price>0 && lots>0});
+    }
+    return out;
+  }
+  function openImport(key){ impKey=key; const f=$('imp-file'); f.value=''; f.onchange=()=>{ if (f.files[0]) runImport(f.files[0]); }; f.click(); }
+  function sheet(html){ $('imp-sheet').innerHTML=html; $('imp-mask').hidden=false; }
+  function closeImport(){ $('imp-mask').hidden=true; }
+  async function runImport(file){
+    sheet(`<h3>📷 辨識截圖中</h3><div class="sub" id="imp-st">準備中…</div><div class="bar"><i id="imp-bar"></i></div>`);
+    const setStatus=(t,p)=>{ const a=$('imp-st'),b=$('imp-bar'); if(a)a.textContent=t; if(b)b.style.width=p+'%'; };
+    try {
+      impRows = await parseShot(file, setStatus);
+      const okN=impRows.filter(r=>r.price>0&&r.lots>0&&r.code).length;
+      if (!impRows.length || okN < impRows.length/2) { sheet(`<h3>找不到成交紀錄</h3><div class="sub">此截圖的格式目前不支援。請使用有「類別／商品／成交數量／成交單價」欄位的成交明細畫面，並確認「現買、現賣」文字完整在畫面內。</div><div class="btns"><button onclick="closeImport()">關閉</button></div>`); return; }
+      renderImport();
+    } catch(e){ sheet(`<h3>辨識失敗</h3><div class="sub">${String(e.message||e)}<br>第一次使用需要連網載入辨識引擎；若已安裝到主畫面，請先連網開啟一次。</div><div class="btns"><button onclick="closeImport()">關閉</button></div>`); }
+  }
+  function renderImport(sel){
+    const codes=[...new Set(impRows.map(r=>r.code||'?'))];
+    if (!sel) { const c={}; impRows.forEach(r=>{c[r.code||'?']=(c[r.code||'?']||0)+1;}); sel=codes.sort((a,b)=>c[b]-c[a])[0]; }
+    const opts=codes.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c==='?'?'（未辨識代號）':c}（${impRows.filter(r=>(r.code||'?')===c).length} 筆）</option>`).join('');
+    const rows=impRows.map((r,i)=>(r.code||'?')!==sel?'':`<div class="imp-row${r.low?' low':''}"><input type="checkbox" ${r.on?'checked':''} onchange="impRows[${i}].on=this.checked">
+        <span class="tag ${r.side}">${r.side==='b'?'買入':'賣出'}</span>
+        <input class="n" type="number" inputmode="decimal" value="${isNaN(r.price)?'':r.price}" onchange="impRows[${i}].price=parseFloat(this.value)">
+        <input class="n l" type="number" inputmode="numeric" value="${isNaN(r.lots)?'':r.lots}" onchange="impRows[${i}].lots=parseInt(this.value,10)"><span class="u">張</span></div>`).join('');
+    sheet(`<h3>確認辨識結果</h3><div class="sub">買賣方向依顏色判斷（紅＝買、綠＝賣）。橘框為信心較低，請對照截圖確認；可直接修改數字。同價位會自動合併。</div>
+      <select onchange="renderImport(this.value)">${opts}</select>${rows}
+      <div class="btns"><button onclick="closeImport()">取消</button><button class="go" onclick="applyImport('${sel}')">帶入欄位</button></div>`);
+  }
+  function applyImport(code){
+    const key=impKey, m=MODES[key], agg={b:new Map(),s:new Map()};
+    impRows.forEach(r=>{ if ((r.code||'?')!==code||!r.on||!(r.price>0)||!(r.lots>0)) return; agg[r.side].set(r.price,(agg[r.side].get(r.price)||0)+r.lots); });
+    const nb=agg.b.size, ns=agg.s.size;
+    if (!nb && !ns) { toast('沒有勾選可用的資料'); return; }
+    if (nb>m.n || ns>m.n) { toast(`同一邊最多 ${m.n} 組價位，請減少勾選`); return; }
+    clearTrade(key);
+    ['b','s'].forEach(side=>{ let i=1; [...agg[side].entries()].sort((a,b)=>a[0]-b[0]).forEach(([p,l])=>{ $(`${key}-${side}${i}`).value=p; $(`${key}-${side}l${i}`).value=l; i++; }); });
+    syncRows(key); closeImport(); toast(`已帶入 買 ${nb} 組、賣 ${ns} 組`);
+  }
 
   // 按住 − / + 連續調整；選取欄位時全選
   (function(){
