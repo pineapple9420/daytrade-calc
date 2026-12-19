@@ -577,7 +577,7 @@
     return clusters.filter(c=>c.y1-c.y0>=14).map(c=>({cy:(c.y0+c.y1)/2, side:c.n[1]>=c.n[2]?'b':'s'}));
   }
   async function parseShot(file, setStatus){
-    const bmp=await createImageBitmap(file); let sc=Math.min(1, 1400/bmp.width);
+    const bmp=await createImageBitmap(file); let sc=1206/bmp.width;   // 一律正規化成相同寬度，避免不同裝置截圖解析度造成誤判
     const W=Math.round(bmp.width*sc), H=Math.round(bmp.height*sc), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.drawImage(bmp,0,0,W,H);
     const rows=findRows(ctx,W,H); if (!rows.length) return [];
@@ -593,10 +593,20 @@
           const m=t.text.replace(/\s/g,'').match(/\(([0-9]{4,6}[A-Z]?)\)/)||t.text.replace(/\s/g,'').match(/([0-9]{4,6}[A-Z]?)\)?$/); code=m?m[1]:''; } }
       // 成交單價
       let price=NaN, pconf=0; { const b=col(0.70,0.915), ib=inkBox(b); if (ib){ const cvs=renderOcrCanvas(b,ib.x0,ib.x1,ib.y0,ib.y1,3); const t=await ocrText(worker,cvs,'0123456789.',7); pconf=t.conf; const m=t.text.match(/\d+(\.\d+)?/); price=m?parseFloat(m[0]):NaN; } }
-      // 成交數量：切掉最右邊的「張」字，只辨識數字
-      let lots=NaN, lconf=0; { const b=col(0.48,0.705), ib=inkBox(b); if (ib){ const h=ib.y1-ib.y0+1, cut=ib.x1-Math.round(h*0.85);
-          if (cut>ib.x0){ const cvs=renderOcrCanvas(b,ib.x0,cut,ib.y0,ib.y1,3); const t=await ocrText(worker,cvs,'0123456789',7); lconf=t.conf; const m=t.text.match(/\d+/); lots=m?parseInt(m[0],10):NaN; } } }
-      out.push({pconf,lconf,side:r.side, code, price, lots, low: !(price>0) || !(lots>0) || pconf<80 || !code, on: price>0 && lots>0});
+      // 成交數量：以字元間的空白欄位切出「張」字，再逐個數字單獨辨識（避免「3張」被讀成「33」）
+      let lots=NaN, lconf=100; { const b=col(0.48,0.705), ib=inkBox(b); if (ib){ const h=ib.y1-ib.y0+1, target=ib.x1-Math.round(h*0.95);
+          let cut=target, best=1e9;
+          for (let x=Math.max(ib.x0,target-Math.round(h*0.3)); x<=Math.min(ib.x1,target+Math.round(h*0.3)); x++) if (ib.cols[x]===0 && Math.abs(x-target)<best){ best=Math.abs(x-target); cut=x; }
+          const runs=[]; let st=-1;
+          for (let x=ib.x0; x<=cut; x++){ if (ib.cols[x]>0){ if(st<0) st=x; } else if (st>=0){ runs.push([st,x-1]); st=-1; } }
+          if (st>=0) runs.push([st,cut]);
+          const rs=runs.filter(r=>r[1]-r[0]>=2); let digits='';
+          // 已知字元數 = 空白欄位切出的區段數；用不同放大倍率 / 辨識模式輪流嘗試，直到字數吻合
+          if (rs.length){ outer: for (const sc of [3,4,2,5]) for (const psm of [7,8,10]){
+              const cvs=renderOcrCanvas(b,rs[0][0],rs[rs.length-1][1],ib.y0,ib.y1,sc); const t=await ocrText(worker,cvs,'0123456789',psm);
+              const d=(t.text.match(/\d/g)||[]).join(''); if (d.length===rs.length){ digits=d; lconf=t.conf; break outer; } } }
+          lots = digits? parseInt(digits,10) : NaN; } }
+      out.push({pconf,lconf,side:r.side, code, price, lots, low: !(price>0) || !(lots>0) || pconf<80 || lconf<60 || !code, on: price>0 && lots>0});
     }
     return out;
   }
