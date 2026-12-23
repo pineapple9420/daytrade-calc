@@ -183,7 +183,7 @@
     <div id="tr-form"></div>
     <div id="tr-result"></div>
     <div class="info-note" style="margin-top:22px">
-      手續費 = 成交金額 × 0.1425% × 28折，買賣各計<br>
+      手續費 = 成交金額 × 0.1425% × 28折，買賣各計，<b>單筆最低 20 元</b>（每組價格視為一筆，不論張數）<br>
       證交稅：股票當沖 = 賣出金額 × 0.3% ÷ 2；ETF 當沖 = 賣出金額 × 0.1%<br>
       股票升降單位：&lt;10→0.01 · 10–50→0.05 · 50–100→0.1 · 100–500→0.5 · 500–1000→1 · ≥1000→5<br>
       ETF 升降單位：&lt;50→0.01 · ≥50→0.05
@@ -223,7 +223,7 @@
     get tax(){return KINDS[curKind].tax;}, get up(){return KINDS[curKind].up;}, get down(){return KINDS[curKind].down;}, get taxLabel(){return KINDS[curKind].taxLabel;} } };
   function setKind(k){ curKind=k; $('seg-stock').classList.toggle('on',k==='stock'); $('seg-etf').classList.toggle('on',k==='etf'); const r=$('tr-result'); if(r) r.innerHTML=''; }
   const $ = id => document.getElementById(id);
-  function comm(a,l){ return Math.round(a*FEE); }
+  function comm(a,l){ return Math.max(20, Math.round(a*FEE)); }   // 每一筆委託最低 20 元（不論張數）
   function taxOf(m,a){ return Math.round(a*m.tax); }
   function mround(m,p){ const t=m.up(p); return rn(Math.round(p/t)*t); }
 
@@ -386,7 +386,7 @@
   function costRows(m, bt, st, commission, tax) {
     return `<div class="result-row"><span class="r-label">買入總額</span><span class="r-val">$${fm(bt)}</span></div>
       <div class="result-row"><span class="r-label">賣出總額</span><span class="r-val">$${fm(st)}</span></div>
-      <div class="result-row"><span class="r-label">手續費（28折）</span><span class="r-val">$${fm(commission)}</span></div>
+      <div class="result-row"><span class="r-label">手續費（28折・單筆低消20）</span><span class="r-val">$${fm(commission)}</span></div>
       <div class="result-row"><span class="r-label">${m.taxLabel}</span><span class="r-val">$${fm(tax)}</span></div>`;
   }
 
@@ -453,7 +453,7 @@
         </div>`;
     }
     html += `<div class="formula-note">
-        手續費 = 買、賣金額各 × 0.1425% × 28折，各自四捨五入<br>
+        手續費 = 買、賣金額各 × 0.1425% × 28折，各自四捨五入，每筆最低 20 元（每組價格算一筆，兩平價的單一賣價視為一筆）<br>
         ${m.taxLabel} = 賣出金額 × ${rn(m.tax*100,3)}%<br>
         損益率 = 損益 ÷ 買入總額；兩平價已對齊升降單位，確保損益 ≥ 0
       </div></div>`;
